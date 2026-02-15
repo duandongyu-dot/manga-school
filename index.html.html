@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小漫工作台 · 漫画学校操作系统</title>
+<style>
+  :root {
+    --ink: #1a1a2e;
+    --paper: #faf8f5;
+    --accent: #e63946;
+    --accent2: #457b9d;
+    --accent3: #2a9d8f;
+    --warm: #f4a261;
+    --light: #a8dadc;
+    --shadow: rgba(26,26,46,0.08);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: "Noto Serif SC","Source Han Serif CN","STSong","SimSun",serif;
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.7;
+  }
+  /* NAV */
+  .nav {
+    position: sticky; top:0; z-index:100;
+    background: var(--ink);
+    display: flex; align-items: center;
+    padding: 0 2rem; height: 60px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+  }
+  .nav-brand {
+    font-size: 1.3rem; color: #fff; font-weight: 700; letter-spacing: 2px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .nav-brand span { color: var(--accent); font-size:1.5rem; }
+  .nav-tabs { display:flex; gap:0; margin-left:auto; }
+  .nav-tab {
+    padding: 0 1.5rem; height:60px; display:flex; align-items:center;
+    color: #ccc; cursor:pointer; font-size:0.95rem;
+    border-bottom: 3px solid transparent;
+    transition: all 0.3s;
+  }
+  .nav-tab:hover, .nav-tab.active { color:#fff; border-bottom-color: var(--accent); }
+
+  /* SECTIONS */
+  .section { display:none; padding: 2rem; max-width:1100px; margin:0 auto; }
+  .section.active { display:block; }
+
+  /* HERO */
+  .hero {
+    text-align:center; padding: 4rem 2rem;
+    background: linear-gradient(135deg, var(--ink) 0%, #16213e 100%);
+    color: #fff; border-radius: 16px; margin-bottom: 2rem;
+    position:relative; overflow:hidden;
+  }
+  .hero::before {
+    content:'漫'; position:absolute; font-size:20rem; opacity:0.03;
+    top:-2rem; right:-1rem; font-weight:900;
+  }
+  .hero h1 { font-size: 2.8rem; margin-bottom:0.5rem; letter-spacing:4px; }
+  .hero h1 em { font-style:normal; color: var(--accent); }
+  .hero .subtitle { font-size:1.15rem; opacity:0.85; max-width:600px; margin:0.8rem auto 2rem; line-height:1.9; }
+  .hero .manifesto {
+    font-size:0.95rem; opacity:0.7; max-width:550px; margin:0 auto;
+    border-top:1px solid rgba(255,255,255,0.15); padding-top:1.5rem;
+    font-style:italic;
+  }
+
+  /* CARDS */
+  .card-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px,1fr)); gap:1.5rem; margin:1.5rem 0; }
+  .card {
+    background:#fff; border-radius:12px; padding:1.8rem;
+    box-shadow: 0 2px 16px var(--shadow);
+    border-left: 4px solid var(--accent);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .card:hover { transform:translateY(-3px); box-shadow: 0 6px 24px rgba(0,0,0,0.1); }
+  .card.green { border-left-color: var(--accent3); }
+  .card.blue { border-left-color: var(--accent2); }
+  .card.warm { border-left-color: var(--warm); }
+  .card h3 { font-size:1.15rem; margin-bottom:0.6rem; display:flex; align-items:center; gap:8px; }
+  .card p, .card li { font-size:0.9rem; opacity:0.8; }
+  .card ul { padding-left:1.2rem; }
+  .card ul li { margin-bottom:0.3rem; }
+
+  .badge {
+    display:inline-block; padding:2px 10px; border-radius:20px;
+    font-size:0.75rem; font-weight:600; color:#fff;
+  }
+  .badge-red { background:var(--accent); }
+  .badge-blue { background:var(--accent2); }
+  .badge-green { background:var(--accent3); }
+  .badge-warm { background:var(--warm); }
+
+  /* COURSE TREE */
+  .course-module {
+    background:#fff; border-radius:12px; margin-bottom:1rem;
+    box-shadow: 0 2px 12px var(--shadow); overflow:hidden;
+  }
+  .module-header {
+    padding:1.2rem 1.5rem; cursor:pointer;
+    display:flex; align-items:center; justify-content:space-between;
+    font-weight:700; font-size:1.05rem;
+    transition: background 0.2s;
+  }
+  .module-header:hover { background:rgba(0,0,0,0.02); }
+  .module-header .arrow { transition:transform 0.3s; font-size:1.2rem; }
+  .module-header.open .arrow { transform:rotate(90deg); }
+  .module-body { padding:0 1.5rem 1.2rem; display:none; }
+  .module-body.open { display:block; }
+  .task-item {
+    padding:0.6rem 0; border-bottom:1px solid #f0f0f0;
+    display:flex; align-items:flex-start; gap:10px;
+    font-size:0.9rem;
+  }
+  .task-item:last-child { border-bottom:none; }
+  .task-icon { font-size:1.1rem; flex-shrink:0; margin-top:2px; }
+  .task-item strong { color:var(--accent2); }
+
+  /* CALENDAR */
+  .cal-controls { display:flex; gap:1rem; margin-bottom:1.5rem; flex-wrap:wrap; align-items:center; }
+  .cal-btn {
+    padding:0.5rem 1.2rem; border:2px solid var(--ink); background:transparent;
+    border-radius:8px; cursor:pointer; font-size:0.9rem; font-family:inherit;
+    transition: all 0.2s;
+  }
+  .cal-btn:hover, .cal-btn.active { background:var(--ink); color:#fff; }
+  .cal-week {
+    background:#fff; border-radius:10px; padding:1.2rem 1.5rem;
+    margin-bottom:0.8rem; box-shadow: 0 1px 8px var(--shadow);
+    display:flex; gap:1rem; align-items:flex-start;
+  }
+  .cal-week-num {
+    background:var(--ink); color:#fff; border-radius:50%;
+    width:36px; height:36px; display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:0.85rem; flex-shrink:0;
+  }
+  .cal-week-content { flex:1; }
+  .cal-week-content h4 { font-size:0.95rem; margin-bottom:0.4rem; }
+  .cal-tag {
+    display:inline-block; padding:1px 8px; border-radius:4px;
+    font-size:0.7rem; margin-right:6px; margin-bottom:4px;
+  }
+  .cal-tag.red { background:#fde8e8; color:var(--accent); }
+  .cal-tag.blue { background:#e8f0fe; color:var(--accent2); }
+  .cal-tag.green { background:#e6f7f5; color:var(--accent3); }
+  .cal-tag.warm { background:#fef3e2; color:#e76f00; }
+
+  /* LANDING */
+  .landing-preview {
+    background:#fff; border-radius:16px; padding:2.5rem;
+    box-shadow: 0 4px 24px var(--shadow); margin-top:1.5rem;
+  }
+  .lp-section { margin-bottom:2rem; }
+  .lp-section h2 { font-size:1.4rem; margin-bottom:0.8rem; color:var(--ink); }
+  .lp-section h2 em { font-style:normal; color:var(--accent); }
+  .lp-quote {
+    border-left:3px solid var(--accent); padding:1rem 1.5rem;
+    background:#fef9f5; border-radius:0 8px 8px 0;
+    font-style:italic; margin:1rem 0;
+  }
+  .lp-cta {
+    display:inline-block; padding:1rem 2.5rem;
+    background:var(--accent); color:#fff; border-radius:30px;
+    font-size:1.1rem; font-weight:700; text-decoration:none;
+    letter-spacing:2px; transition:transform 0.2s;
+  }
+  .lp-cta:hover { transform:scale(1.05); }
+  .price-grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap:1rem; }
+  .price-card {
+    border:2px solid #eee; border-radius:12px; padding:1.5rem; text-align:center;
+    transition: border-color 0.2s;
+  }
+  .price-card:hover { border-color:var(--accent); }
+  .price-card.featured { border-color:var(--accent); background:#fff5f5; }
+  .price-card h3 { margin-bottom:0.5rem; }
+  .price-card .price { font-size:2rem; font-weight:900; color:var(--accent); }
+  .price-card .price small { font-size:0.9rem; opacity:0.6; }
+  .price-card ul { text-align:left; padding-left:1.2rem; margin-top:0.8rem; font-size:0.85rem; }
+  .price-card ul li { margin-bottom:0.3rem; }
+
+  /* FOOTER */
+  .foot { text-align:center; padding:2rem; opacity:0.4; font-size:0.8rem; }
+
+  /* RESPONSIVE */
+  @media(max-width:768px){
+    .hero h1 { font-size:1.8rem; }
+    .nav-tab { padding:0 0.8rem; font-size:0.8rem; }
+    .section { padding:1rem; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-brand"><span>漫</span> 小漫工作台</div>
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="showTab('overview')">总览</div>
+    <div class="nav-tab" onclick="showTab('course')">课程体系</div>
+    <div class="nav-tab" onclick="showTab('landing')">招生页</div>
+    <div class="nav-tab" onclick="showTab('calendar')">内容日历</div>
+  </div>
+</nav>
+
+<!-- ===== OVERVIEW ===== -->
+<div id="overview" class="section active">
+  <div class="hero">
+    <h1>漫画是<em>权力</em></h1>
+    <p class="subtitle">一所让沉默的大多数学会用画笔说话的学校<br>一个把个人经验变成公共叙事的创作系统</p>
+    <p class="manifesto">"以终为始，兴趣驱动，用任务解锁技能，在创意与乐趣中抵达个性化创作与普遍价值的双峰。"</p>
+  </div>
+
+  <h2 style="margin-bottom:1rem;">📐 商业操作系统 · 四大引擎</h2>
+  <div class="card-grid">
+    <div class="card">
+      <h3>🎨 创作引擎</h3>
+      <p>漫画日记 → 热点叙事 → 系列作品</p>
+      <ul>
+        <li>每日漫画日记（个人经验层）</li>
+        <li>每周话题漫画（公共话语层）</li>
+        <li>季度连载推进（作品积累层）</li>
+      </ul>
+    </div>
+    <div class="card green">
+      <h3>📚 教育引擎</h3>
+      <p>零基础 → 模块训练 → 个性创作</p>
+      <ul>
+        <li>线上录播课（规模化收入）</li>
+        <li>线下工作坊（高客单价+口碑）</li>
+        <li>1v1 创作指导（顶级产品）</li>
+      </ul>
+    </div>
+    <div class="card blue">
+      <h3>📣 传播引擎</h3>
+      <p>IP 人格 → 内容矩阵 → 流量转化</p>
+      <ul>
+        <li>小红书/抖音：视觉冲击型短内容</li>
+        <li>公众号/B站：深度叙事型长内容</li>
+        <li>播客/直播：人格魅力型互动内容</li>
+      </ul>
+    </div>
+    <div class="card warm">
+      <h3>💰 商业引擎</h3>
+      <p>流量 → 信任 → 付费 → 复购</p>
+      <ul>
+        <li>免费内容引流（漫画日记+热点评论）</li>
+        <li>低价体验课转化（9.9-99元）</li>
+        <li>正价课程交付（999-9999元）</li>
+        <li>高端产品（工作坊/出版/联名）</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 style="margin:2rem 0 1rem;">🧭 百万级路径 · 三年里程碑</h2>
+  <div class="card-grid">
+    <div class="card">
+      <h3><span class="badge badge-red">Y1</span> 种子期 · 验证模型</h3>
+      <ul>
+        <li>完成课程体系 MVP（3个核心模块）</li>
+        <li>全平台粉丝突破 <strong>10万</strong></li>
+        <li>首批付费学员 <strong>500人</strong></li>
+        <li>年营收目标：<strong>30-50万</strong></li>
+      </ul>
+    </div>
+    <div class="card green">
+      <h3><span class="badge badge-green">Y2</span> 增长期 · 规模复制</h3>
+      <ul>
+        <li>课程扩展至 6 大模块 + 进阶体系</li>
+        <li>全平台粉丝突破 <strong>50万</strong></li>
+        <li>累计付费学员 <strong>3000人</strong></li>
+        <li>年营收目标：<strong>100-200万</strong></li>
+      </ul>
+    </div>
+    <div class="card blue">
+      <h3><span class="badge badge-blue">Y3</span> 品牌期 · 生态构建</h3>
+      <ul>
+        <li>出版教材 + 学员作品集</li>
+        <li>线下空间（大理/成都/线上联动）</li>
+        <li>累计付费学员 <strong>10000人</strong></li>
+        <li>年营收目标：<strong>300万+</strong></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ===== COURSE ===== -->
+<div id="course" class="section">
+  <h2 style="margin-bottom:0.5rem;">📚 课程体系 · 任务解锁制</h2>
+  <p style="opacity:0.6;margin-bottom:1.5rem;">每个模块包含 6-8 个任务，完成任务解锁下一阶段。学员在「做」中学，每个任务都产出一个可展示的小成果。</p>
+
+  <div id="courseTree"></div>
+</div>
+
+<!-- ===== LANDING ===== -->
+<div id="landing" class="section">
+  <h2 style="margin-bottom:0.5rem;">🖥️ 招生落地页 · 预览</h2>
+  <p style="opacity:0.6;margin-bottom:1rem;">以下是可以直接改编发布的招生页文案结构，带有你的价值观基因。</p>
+
+  <div class="landing-preview">
+    <div class="lp-section" style="text-align:center;">
+      <h1 style="font-size:2.2rem;">你有话要说，<em style="font-style:normal;color:var(--accent);">画出来。</em></h1>
+      <p style="font-size:1.1rem;opacity:0.7;margin-top:0.8rem;">零基础漫画创作课 · 让每个人都拥有用画笔叙事的能力</p>
+    </div>
+
+    <div class="lp-section">
+      <h2>这门课<em>不是</em>什么</h2>
+      <ul style="font-size:0.95rem;padding-left:1.5rem;">
+        <li>不是教你画得"像"——我们教你画得"对"</li>
+        <li>不是素描石膏几何体的苦行——我们从第一天就开始创作</li>
+        <li>不是批量生产插画师——我们培养有话要说的叙事者</li>
+      </ul>
+    </div>
+
+    <div class="lp-section">
+      <h2>这门课<em>是</em>什么</h2>
+      <div class="lp-quote">
+        "漫画是最民主的艺术形式。一支笔、一张纸，你就拥有了一个出版社、一家电影公司、一个广播站。"
+      </div>
+      <p style="font-size:0.95rem;">我们相信每个人都有值得被画下来的故事。这门课用<strong>任务解锁制</strong>，让你在做中学：</p>
+      <ul style="font-size:0.95rem;padding-left:1.5rem;margin-top:0.5rem;">
+        <li>📌 每个任务 = 一个可展示的小成果</li>
+        <li>📌 每个模块 = 一种可迁移的叙事能力</li>
+        <li>📌 每个学期 = 一部属于你自己的作品</li>
+      </ul>
+    </div>
+
+    <div class="lp-section">
+      <h2>谁在<em>教</em>你</h2>
+      <p style="font-size:0.95rem;">
+        前《21世纪商业评论》记者，前《华夏时报》文化版主笔。<br>
+        写过《刺客贾敬龙》《杨改兰》等百万级阅读的社会叙事。<br>
+        被称为"当代金圣叹"。<br>
+        现在，他把十五年的叙事功力，浓缩进漫画的格子里。<br><br>
+        <strong>他相信：沉默的大多数，值得拥有自己的画笔。</strong>
+      </p>
+    </div>
+
+    <div class="lp-section">
+      <h2>课程<em>价格</em></h2>
+      <div class="price-grid">
+        <div class="price-card">
+          <h3>体验营</h3>
+          <div class="price">¥9.9</div>
+          <ul>
+            <li>3天直播体验</li>
+            <li>完成1个漫画作品</li>
+            <li>社群答疑</li>
+          </ul>
+        </div>
+        <div class="price-card featured">
+          <h3>⭐ 正式课 · 线上</h3>
+          <div class="price">¥1999 <small>/期</small></div>
+          <ul>
+            <li>12周系统训练</li>
+            <li>6大模块任务解锁</li>
+            <li>每周作业点评</li>
+            <li>学员作品集出版机会</li>
+          </ul>
+        </div>
+        <div class="price-card">
+          <h3>大师工作坊 · 线下</h3>
+          <div class="price">¥5999 <small>/期</small></div>
+          <ul>
+            <li>5天沉浸式创作</li>
+            <li>面对面1v1指导</li>
+            <li>大理/成都线下空间</li>
+            <li>结业作品展览</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div style="text-align:center;margin-top:2rem;">
+      <a class="lp-cta" href="#">开始画你的故事 →</a>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CALENDAR ===== -->
+<div id="calendar" class="section">
+  <h2 style="margin-bottom:0.5rem;">📅 52周内容日历</h2>
+  <p style="opacity:0.6;margin-bottom:1rem;">四条内容线交织：漫画日记（日更）、深度叙事（周更）、课程宣传（双周）、行业洞察（月更）。点击筛选：</p>
+  <div class="cal-controls">
+    <button class="cal-btn active" onclick="filterCal('all',this)">全部</button>
+    <button class="cal-btn" onclick="filterCal('diary',this)">🖊️ 漫画日记</button>
+    <button class="cal-btn" onclick="filterCal('narrative',this)">📖 深度叙事</button>
+    <button class="cal-btn" onclick="filterCal('promo',this)">📣 课程推广</button>
+    <button class="cal-btn" onclick="filterCal('insight',this)">🔭 行业洞察</button>
+  </div>
+  <div id="calendarList"></div>
+</div>
+
+<div class="foot">小漫工作台 v1.0 · 为漫画学校操作系统而造 · 2026</div>
+
+<script>
+// === TAB SYSTEM ===
+function showTab(id){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// === COURSE TREE ===
+const courseData = [
+  {
+    title:'模块一 · 看见：观察与速写',
+    color:'var(--accent)',
+    desc:'训练眼睛，把"看"变成"看见"。',
+    tasks:[
+      {icon:'👁️', name:'盲画练习', desc:'不看纸面画30秒速写，打破"画得像"的执念'},
+      {icon:'✏️', name:'一日三物', desc:'每天速写三个身边物品，训练取舍能力'},
+      {icon:'🚶', name:'街头5分钟', desc:'在咖啡馆/地铁画陌生人，捕捉动态与神情'},
+      {icon:'🎯', name:'极简肖像', desc:'用不超过20根线条画一个人，学会"够了就停"'},
+      {icon:'📦', name:'解锁成果', desc:'完成一组12张速写卡片，可以送人的那种'},
+    ]
+  },
+  {
+    title:'模块二 · 说话：单幅叙事',
+    color:'var(--accent2)',
+    desc:'一张画就是一句话。学会用画面"说"清楚一件事。',
+    tasks:[
+      {icon:'💬', name:'无字漫画', desc:'不用任何文字，画一张让人看懂故事的画'},
+      {icon:'🔲', name:'构图七式', desc:'学习7种经典构图，每种画一张主题创作'},
+      {icon:'😤', name:'情绪翻译', desc:'把一种情绪翻译成画面：愤怒/孤独/狂喜/无聊'},
+      {icon:'📰', name:'新闻一格', desc:'选一条新闻，画成一格漫画评论'},
+      {icon:'📦', name:'解锁成果', desc:'完成一张可发布的单幅漫画作品'},
+    ]
+  },
+  {
+    title:'模块三 · 节奏：多格与分镜',
+    color:'var(--accent3)',
+    desc:'从一格到多格，学会时间、节奏和"翻页的魔法"。',
+    tasks:[
+      {icon:'🎬', name:'四格起步', desc:'经典四格结构：起-承-转-合，完成3组练习'},
+      {icon:'⏱️', name:'时间控制', desc:'同一事件用2格/4格/8格讲述，体会节奏差异'},
+      {icon:'📐', name:'分镜语法', desc:'远景/中景/特写/主观镜头的漫画运用'},
+      {icon:'🔇', name:'沉默的格子', desc:'学会用空白格、黑格、无对白格制造情绪'},
+      {icon:'📦', name:'解锁成果', desc:'完成一个2页的短篇漫画分镜'},
+    ]
+  },
+  {
+    title:'模块四 · 声音：对白与文字',
+    color:'var(--warm)',
+    desc:'漫画里的文字不是插图的注释，它是另一个声道。',
+    tasks:[
+      {icon:'🗯️', name:'气泡实验', desc:'同一句话用不同气泡形状表达不同语气'},
+      {icon:'✍️', name:'旁白的力量', desc:'学习旁白叙事：从《氯的滋味》到《你想过怎样的一生》'},
+      {icon:'🤫', name:'少即是多', desc:'把一段200字的对白删到50字以内，不丢信息'},
+      {icon:'📝', name:'漫画日记', desc:'用"画面+简短文字"记录今天，开始你的日记习惯'},
+      {icon:'📦', name:'解锁成果', desc:'完成一周的漫画日记（7页）'},
+    ]
+  },
+  {
+    title:'模块五 · 世界：风格与个性',
+    color:'var(--accent)',
+    desc:'找到只属于你的线条、色彩和讲故事的方式。',
+    tasks:[
+      {icon:'🪞', name:'临摹解构', desc:'临摹3位大师各1页，分析他们的"签名式"特征'},
+      {icon:'🎨', name:'限制创作', desc:'只用一种工具（圆珠笔/马克笔/iPad）完成全流程'},
+      {icon:'🧬', name:'风格混搭', desc:'把两位你喜欢的艺术家的特征融合，画出"你的"风格'},
+      {icon:'🌍', name:'在地叙事', desc:'画你所在城市/街道/社区的故事，建立地方性'},
+      {icon:'📦', name:'解锁成果', desc:'完成一组风格统一的5张系列作品'},
+    ]
+  },
+  {
+    title:'模块六 · 出发：完整作品',
+    color:'var(--accent2)',
+    desc:'毕业创作。从构思到完稿，完成一部属于你的短篇漫画。',
+    tasks:[
+      {icon:'💡', name:'选题会', desc:'提出3个选题，小组讨论，确定最终方向'},
+      {icon:'📋', name:'脚本写作', desc:'写出完整的漫画脚本（故事大纲+分场+对白）'},
+      {icon:'📐', name:'分镜稿', desc:'完成全部分镜的草稿，接受导师反馈'},
+      {icon:'🖊️', name:'正稿绘制', desc:'完成8-16页的正式稿件'},
+      {icon:'🎉', name:'发布与展览', desc:'作品在学员作品集/线上展览中正式发布'},
+    ]
+  },
+];
+
+function renderCourseTree(){
+  const container = document.getElementById('courseTree');
+  container.innerHTML = courseData.map((mod,i)=>`
+    <div class="course-module">
+      <div class="module-header" onclick="toggleModule(this)" style="border-left:4px solid ${mod.color}">
+        <span>${mod.title}</span>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="module-body">
+        <p style="opacity:0.7;margin-bottom:0.8rem;font-size:0.9rem;">${mod.desc}</p>
+        ${mod.tasks.map(t=>`
+          <div class="task-item">
+            <span class="task-icon">${t.icon}</span>
+            <div><strong>${t.name}</strong><br><span style="opacity:0.7">${t.desc}</span></div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+function toggleModule(el){
+  el.classList.toggle('open');
+  el.nextElementSibling.classList.toggle('open');
+}
+renderCourseTree();
+
+// === CALENDAR ===
+const themes = {
+  diary: {label:'漫画日记', cls:'red'},
+  narrative: {label:'深度叙事', cls:'blue'},
+  promo: {label:'课程推广', cls:'green'},
+  insight: {label:'行业洞察', cls:'warm'},
+};
+
+const calData = [];
+const diaryTopics = [
+  '今天的咖啡馆速写','菜市场的光影','雨天窗户上的水痕','路边摊老板的表情',
+  '快递小哥的一天','公园里下棋的老人','深夜便利店','理发店的镜子',
+  '我的书桌考古','阳台上的植物们','外卖到了那一刻','等红灯的众生相',
+  '超市货架前的选择困难','地铁里睡着的人','遛狗的人和被遛的狗','早餐摊的烟火气',
+];
+const narrativeTopics = [
+  '三线城市的年轻人在想什么','当代漫画的中国表达','为什么我们需要漫画日记',
+  '从《氯的滋味》看日常叙事','松本大洋的线条哲学','绘本与漫画的边界在哪',
+  '一个前记者为什么转行画漫画','沉默的大多数需要什么样的艺术',
+  '小城市的文化生态观察','漫画作为一种抵抗','从金融到漫画：我的十五年',
+  '为什么说漫画是最民主的艺术','图像小说在中国的可能性',
+  '画笔下的社会切片','大理：一座适合画漫画的城市','故乡是用来恨的吗',
+];
+const promoTopics = [
+  '学员作品展示：第一期速写卡片','零基础学员30天变化实录',
+  '课程花絮：线下工作坊的一天','学员故事：50岁开始画漫画',
+  '新课预告：多格叙事模块上线','直播预告：如何开始你的漫画日记',
+  '限时优惠：春季班报名开启','学员对谈：漫画改变了我什么',
+  '课程更新：新增AI辅助创作模块','工作坊回顾：大理五日创作营',
+  '招生问答：你最关心的10个问题','毕业展预告：首届学员作品发布',
+];
+const insightTopics = [
+  '2026年全球图像小说市场趋势','法国安古兰漫画节年度观察',
+  'Webtoon模式对传统漫画的冲击','AI绘画工具与漫画创作的共生',
+  '日本漫画教育体系深度拆解','独立漫画出版的中国现状',
+  '从《纽约客》封面看单幅漫画的力量','欧洲漫画 vs 日本漫画：叙事基因的差异',
+  '漫画教育赛道的商业机会分析','Procreate/Clip Studio 年度功能更新盘点',
+  '短视频时代的漫画传播策略','全球漫画家收入模型对比',
+];
+
+for(let w=1;w<=52;w++){
+  const week = {num:w, items:[]};
+  // diary every week
+  week.items.push({type:'diary', text: diaryTopics[(w-1)%diaryTopics.length] + '（日更主题周）'});
+  // narrative every week
+  week.items.push({type:'narrative', text: narrativeTopics[(w-1)%narrativeTopics.length]});
+  // promo bi-weekly
+  if(w%2===0) week.items.push({type:'promo', text: promoTopics[((w/2)-1)%promoTopics.length]});
+  // insight monthly
+  if(w%4===1) week.items.push({type:'insight', text: insightTopics[Math.floor((w-1)/4)%insightTopics.length]});
+  calData.push(week);
+}
+
+function renderCalendar(filter='all'){
+  const container = document.getElementById('calendarList');
+  const filtered = calData.map(w=>{
+    const items = filter==='all' ? w.items : w.items.filter(i=>i.type===filter);
+    return items.length ? {...w, items} : null;
+  }).filter(Boolean);
+
+  container.innerHTML = filtered.map(w=>`
+    <div class="cal-week">
+      <div class="cal-week-num">W${w.num}</div>
+      <div class="cal-week-content">
+        <h4>第${w.num}周</h4>
+        ${w.items.map(i=>`
+          <div style="margin-bottom:4px;">
+            <span class="cal-tag ${themes[i.type].cls}">${themes[i.type].label}</span>
+            <span style="font-size:0.88rem;">${i.text}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+function filterCal(type,btn){
+  document.querySelectorAll('.cal-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderCalendar(type);
+}
+renderCalendar();
+</script>
+</body>
+</html>
